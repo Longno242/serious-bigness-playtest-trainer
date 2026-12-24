@@ -19,6 +19,7 @@
 #include "features/player_ctrl.hpp"
 #include "features/points.hpp"
 #include "features/time_ctrl.hpp"
+#include "features/troll.hpp"
 #include "features/visual_ctrl.hpp"
 #include "features/world.hpp"
 
@@ -94,6 +95,15 @@ void save() {
     write_bool(out, "catalog.unlock_all", catalog::unlock_all);
     write_bool(out, "catalog.unlock_dress_up", catalog::unlock_dress_up);
     write_bool(out, "catalog.free_purchases", catalog::free_purchases);
+
+    write_bool(out, "troll.silly_names", troll::silly_names);
+    write_bool(out, "troll.continuous_tiny", troll::continuous_tiny);
+    write_bool(out, "troll.lock_abilities", troll::lock_chomp_run);
+    write_float(out, "troll.prank_scale", troll::prank_scale);
+    write_float(out, "troll.giant_scale", troll::giant_scale);
+    write_float(out, "troll.upward_impulse", troll::upward_impulse);
+    write_int(out, "troll.xp_drain", troll::xp_drain_amount);
+    write_int(out, "troll.shrink_level", troll::shrink_level);
 
     write_bool(out, "online.bypass_friends", online_join::bypass_friend_checks);
     out << "online.lobby_id=" << online_join::lobby_id << '\n';
@@ -207,6 +217,18 @@ void load() {
     catalog::unlock_all = as_bool(map, "catalog.unlock_all", catalog::unlock_all);
     catalog::unlock_dress_up = as_bool(map, "catalog.unlock_dress_up", catalog::unlock_dress_up);
     catalog::free_purchases = as_bool(map, "catalog.free_purchases", catalog::free_purchases);
+
+    troll::silly_names = as_bool(map, "troll.silly_names", troll::silly_names);
+    troll::continuous_tiny = as_bool(map, "troll.continuous_tiny", troll::continuous_tiny);
+    troll::lock_chomp_run = as_bool(map, "troll.lock_abilities", troll::lock_chomp_run);
+    troll::prank_scale = as_float(map, "troll.prank_scale", troll::prank_scale);
+    troll::giant_scale = as_float(map, "troll.giant_scale", troll::giant_scale);
+    troll::upward_impulse = as_float(map, "troll.upward_impulse", troll::upward_impulse);
+    if (map.find("troll.upward_impulse") == map.end()) {
+        troll::upward_impulse = as_float(map, "troll.yeet_force", troll::upward_impulse);
+    }
+    troll::xp_drain_amount = as_int(map, "troll.xp_drain", troll::xp_drain_amount);
+    troll::shrink_level = as_int(map, "troll.shrink_level", troll::shrink_level);
 
     online_join::bypass_friend_checks =
         as_bool(map, "online.bypass_friends", online_join::bypass_friend_checks);

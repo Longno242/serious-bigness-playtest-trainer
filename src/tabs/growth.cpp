@@ -33,7 +33,7 @@ void growth() {
             ui::input_float("Height boost starts near (m)", &g::progression_cap_meters, "%.0f");
             ui::hint("Visual height boost kicks in above ~85% of this (default ~100m sheet cap).");
             ui::input_int("Level cap target", &g::unlocked_level_cap);
-            ui::hint("Patches PartyGrowth/WorldScale max & pending max (not stuck at 500k). Use 2,000,000,000 for max.");
+            ui::hint("Writes PartyGrowth and WorldScale max level fields.");
         }
         ui::input_int("XP to add", &g::add_xp_amount);
         if (ui::button("Add XP")) {
@@ -53,7 +53,7 @@ void growth() {
             ui::hint("Restores XP and level if they drop.");
         }
         ui::toggle("Unlimited level cap", &g::unlimited_levels);
-        ui::hint("Experimental: raises level caps before JumpToLevel; prefer Awards for height.");
+        ui::hint("Raises level caps before JumpToLevel.");
         if (ui::matches("Growth lock")) {
             ui::toggle("Growth lock", &g::lock_enabled);
             if (g::unlimited_levels) {
@@ -78,7 +78,7 @@ void growth() {
         ui::slider("Forced size", &g::forced_size, 1.0f, 10000.0f, "%.0f");
         ui::input_float("Exact size", &g::forced_size, "%.1f");
         ui::toggle("Aggressive HUD sync", &g::sync_hud_all_regions);
-        ui::hint("Bypasses normal growth; can glitch physics and the height bar. Use Awards first.");
+        ui::hint("Writes size directly. Can break physics and the height bar.");
     });
 }
 

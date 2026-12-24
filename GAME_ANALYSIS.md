@@ -1,7 +1,6 @@
 # Serious Bigness Playtest — Game Analysis
 
-Dump: `C:\Users\veron\Desktop\GameDump\Serious Bigness Playtest-2026-12-23-0742`  
-Installed build: `C:\Program Files (x86)\Steam\steamapps\common\Serious Bigness Playtest`  
+Dump stamp: 2026-12-23 07:42  
 Process: `kaiju.exe`  
 Company / product: Gutsy Games / Kaiju  
 Unity: **6000.3.19f1** (IL2CPP, `GameAssembly.dll`)  
@@ -12,7 +11,7 @@ This document only records names, fields, methods, and offsets that appear in th
 
 ## 1. IL2CPP base architecture
 
-The cloned foundation is [Longno242/Il2cpp-Base](https://github.com/Longno242/Il2cpp-Base).
+The overlay and resolver come from an IL2CPP mod base (runtime class lookup, MinHook, ImGui).
 
 | Layer | Role |
 | --- | --- |

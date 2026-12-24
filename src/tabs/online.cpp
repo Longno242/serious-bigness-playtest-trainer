@@ -13,8 +13,7 @@ void online() {
     ui::section("Join multiplayer", [&] {
         ui::value("Party", "%s", st.party_ready ? "ready" : "waiting (main menu)");
         ui::value("Join API", "%s", st.lobby_api_ready ? "ready" : "waiting");
-        ui::hint("Serious Bigness uses Epic Online Services (EOS) for sessions. Steam opens the invite overlay; "
-                 "joining still needs the host lobby id or online id.");
+        ui::hint("Sessions use EOS. Steam can open the invite overlay. Join still needs a lobby or host id.");
         if (!st.last_detail.empty()) {
             ui::value("Last action", "%s", st.last_detail.c_str());
         }
@@ -23,7 +22,7 @@ void online() {
     ui::section("Direct join", [] {
         namespace o = features::online_join;
         ui::toggle("Skip friend-list checks", &o::bypass_friend_checks);
-        ui::hint("Hooks friend gates so JoinFriend can target ids that are not on your Steam friends list.");
+        ui::hint("Skips client friend checks. Host and EOS still decide if the join is accepted.");
 
         ui::input("EOS lobby id", o::lobby_id, sizeof(o::lobby_id));
         if (ui::button("Join by lobby id")) {

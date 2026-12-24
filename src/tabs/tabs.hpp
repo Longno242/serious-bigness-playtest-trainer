@@ -14,6 +14,7 @@ void movement();
 void growth();
 void points();
 void online();
+void troll();
 void time();
 void teleport();
 void player_list();

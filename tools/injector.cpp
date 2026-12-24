@@ -267,7 +267,7 @@ int wmain(int argc, wchar_t** argv) {
         std::printf("injection finished, but Il2cppBase.dll is not listed in the process yet\n");
     }
 
-    std::printf("injected. press Insert in game to open the menu\n");
+    std::printf("injected. press Delete in game to open the menu\n");
     std::printf("log: SeriousBignessTrainer.log next to kaiju.exe\n");
     return 0;
 }

@@ -30,7 +30,7 @@ void player() {
     ui::section("Protection", [] {
         if (ui::matches("Ragdoll immunity")) {
             ui::toggle("Ragdoll immunity", &features::player_ctrl::god_mode);
-            ui::hint("This game has no health pool. God mode cancels ragdoll and knockdowns.");
+            ui::hint("Cancels ragdoll and knockdowns. This game has no health pool.");
         }
         if (ui::matches("No fall ragdoll")) {
             ui::toggle("No fall ragdoll", &features::player_ctrl::no_fall);
@@ -51,27 +51,26 @@ void player() {
         }
         ui::input("Your in-game name", features::leaderboard_name::custom_name,
                   sizeof(features::leaderboard_name::custom_name));
-        ui::hint("Leaderboards and standings on your PC only. Does not change Steam — leave the Steam option below OFF.");
+        ui::hint("Local UI only. Steam profile name is a separate toggle.");
         if (features::leaderboard_name::push_steam_display_name) {
-            ui::toggle("Change Steam profile name (not in-game only)", &features::leaderboard_name::push_steam_display_name);
+            ui::toggle("Change Steam profile name", &features::leaderboard_name::push_steam_display_name);
             ui::input("Steam profile name", features::leaderboard_name::steam_global_name,
                       sizeof(features::leaderboard_name::steam_global_name));
-            ui::hint("This renames your Steam account display name. Turn off above for in-game-only labels.");
+            ui::hint("Calls Steam SetPersonaName. This is not limited to the game UI.");
         } else if (ui::matches("Steam profile name") || ui::matches("Change Steam profile")) {
-            ui::toggle("Change Steam profile name (not in-game only)", &features::leaderboard_name::push_steam_display_name);
+            ui::toggle("Change Steam profile name", &features::leaderboard_name::push_steam_display_name);
         }
-        ui::toggle("Also relabel other players (your screen)", &features::leaderboard_name::rename_other_players);
+        ui::toggle("Relabel other players on this screen", &features::leaderboard_name::rename_other_players);
         if (features::leaderboard_name::rename_other_players) {
             ui::input("Other players' label", features::leaderboard_name::everyone_name,
                       sizeof(features::leaderboard_name::everyone_name));
         }
-        ui::toggle("Use same label for every row including yours", &features::leaderboard_name::rename_everyone);
+        ui::toggle("Same label on every row", &features::leaderboard_name::rename_everyone);
         if (features::leaderboard_name::rename_everyone) {
             ui::input("Everyone's label", features::leaderboard_name::everyone_name,
                       sizeof(features::leaderboard_name::everyone_name));
-            ui::hint("Overrides your in-game name above for leaderboard rows on your screen.");
         }
-        ui::toggle("Different label per rank (P1–P4 cycle)", &features::leaderboard_name::use_per_slot_names);
+        ui::toggle("Label per session slot", &features::leaderboard_name::use_per_slot_names);
         if (features::leaderboard_name::use_per_slot_names) {
             ui::input("Rank slot 1", features::leaderboard_name::slot_names[0],
                       sizeof(features::leaderboard_name::slot_names[0]));
@@ -84,8 +83,8 @@ void player() {
         }
         ui::toggle("Fill top 10 with your score", &features::leaderboard_name::fill_top_ten_with_self);
         ui::input_int("Rows to fill", &features::leaderboard_name::fill_top_ten_rows);
-        ui::toggle("Push in-game name to online party slot", &features::leaderboard_name::broadcast_to_others);
-        ui::hint("Reinject after switching Steam accounts. All relabeling is on your display unless Steam profile toggle is on.");
+        ui::toggle("Write name to party slot", &features::leaderboard_name::broadcast_to_others);
+        ui::hint("Party slot writes can be visible in session. Board relabeling stays on this client unless Steam is on.");
     });
 
     ui::section("Restrictions", [] {

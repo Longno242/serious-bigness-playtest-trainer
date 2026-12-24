@@ -13,8 +13,8 @@ inline bool fill_top_ten_with_self = false;
 inline int fill_top_ten_rows = 10;
 inline bool push_steam_display_name = false;
 
-inline char custom_name[48] = "Longno";
-inline char steam_global_name[48] = "Longno";
+inline char custom_name[48] = "Player";
+inline char steam_global_name[48] = "Player";
 inline char everyone_name[48] = "Guest";
 inline char slot_names[4][48] = {};
 

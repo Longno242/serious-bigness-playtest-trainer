@@ -19,7 +19,6 @@ void settings() {
         if (ui::slider("UI scale", &scale, 0.75f, 2.0f, "%.2f")) {
             ui::style::set_scale(scale);
         }
-        ui::toggle("Watermark", &options.watermark);
         ui::toggle("Software cursor", &options.software_cursor);
     });
 

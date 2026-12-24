@@ -10,7 +10,6 @@
 
 #include <atomic>
 #include <cmath>
-#include <cstdio>
 #include <mutex>
 
 #include "config.hpp"
@@ -274,24 +273,6 @@ void request_tick() {
     }
 }
 
-void draw_watermark() {
-    char text[128]{};
-    snprintf(text, sizeof(text), "%s   %.0f fps", config::kName, ImGui::GetIO().Framerate);
-
-    ImFont* font = style::semibold();
-    const float size = ImGui::GetFontSize();
-    const ImVec2 text_size = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
-    const ImVec2 pad(style::px(10.0f), style::px(6.0f));
-    const ImVec2 min(style::px(12.0f), style::px(12.0f));
-    const ImVec2 max(min.x + text_size.x + pad.x * 2.0f, min.y + text_size.y + pad.y * 2.0f);
-    const float rounding = style::px(6.0f);
-
-    ImDrawList* dl = ImGui::GetForegroundDrawList();
-    dl->AddRectFilled(min, max, IM_COL32(11, 11, 12, 225), rounding);
-    dl->AddRect(min, max, style::color::kBorder, rounding);
-    dl->AddText(font, size, ImVec2(min.x + pad.x, min.y + pad.y), style::color::kText, text);
-}
-
 void render(IDXGISwapChain* swap) {
     if (!g.imgui_ready.load() && !setup(swap)) {
         return;
@@ -330,9 +311,6 @@ void render(IDXGISwapChain* swap) {
     }
 
     features::draw();
-    if (options().watermark) {
-        draw_watermark();
-    }
 
     g.menu_alpha += ((open ? 1.0f : 0.0f) - g.menu_alpha) * (1.0f - std::exp(-18.0f * io.DeltaTime));
     if (g.menu_alpha > 0.01f) {

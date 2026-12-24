@@ -3,7 +3,6 @@
 namespace il2cpp_base::ui {
 
 struct Options {
-    bool watermark = true;
     bool software_cursor = true;
     bool block_input = true;
     bool unlock_cursor = true;

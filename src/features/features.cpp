@@ -2,7 +2,6 @@
 
 #include "core/hooks.hpp"
 #include "features/config_store.hpp"
-#include "features/example_hook.hpp"
 #include "features/growth.hpp"
 #include "features/hotkeys.hpp"
 #include "features/leaderboard_name.hpp"
@@ -15,6 +14,7 @@
 #include "features/points.hpp"
 #include "features/teleport.hpp"
 #include "features/time_ctrl.hpp"
+#include "features/troll.hpp"
 #include "features/visual_ctrl.hpp"
 #include "features/visuals.hpp"
 #include "features/world.hpp"
@@ -29,10 +29,10 @@ void install() {
     game::install();
     players::install();
     world::install();
-    example_hook::install();
     growth::install();
     leaderboard_name::install();
     online_join::install();
+    troll::install();
     catalog::install();
     points::install();
     time_ctrl::install();
@@ -51,6 +51,7 @@ void update() {
     growth::update();
     leaderboard_name::update();
     online_join::update();
+    troll::update();
     catalog::update();
     points::update();
     player_ctrl::update();
@@ -75,7 +76,6 @@ void shutdown() {
     points::shutdown();
     growth::shutdown();
     leaderboard_name::shutdown();
-    example_hook::shutdown();
     game::shutdown();
 }
 

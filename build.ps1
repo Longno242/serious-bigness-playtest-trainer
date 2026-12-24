@@ -4,7 +4,9 @@
 #   .\build.ps1 -Clean    wipe build/ first
 param(
     [switch]$Debug,
-    [switch]$Clean
+    [switch]$Clean,
+    # Skip git clone of vendor deps (offline builds).
+    [switch]$NoFetch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,6 +20,9 @@ $deps = @(
 foreach ($dep in $deps) {
     $path = Join-Path 'vendor' $dep.Name
     if (-not (Test-Path $path)) {
+        if ($NoFetch) {
+            throw "vendor/$($dep.Name) is missing. Copy vendor/ in, or run without -NoFetch."
+        }
         Write-Host "fetching $($dep.Name) $($dep.Tag)"
         git -c advice.detachedHead=false clone --quiet --depth 1 --branch $dep.Tag $dep.Url $path
         if ($LASTEXITCODE -ne 0) { throw "git clone $($dep.Name) failed" }

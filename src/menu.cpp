@@ -16,6 +16,7 @@ constexpr ui::Tab kTabs[] = {
     { "Growth", tabs::growth },
     { "Points", tabs::points },
     { "Online", tabs::online },
+    { "Co-op", tabs::troll },
     { "Time", tabs::time },
     { "Teleport", tabs::teleport },
     { "Visuals", tabs::visuals },
