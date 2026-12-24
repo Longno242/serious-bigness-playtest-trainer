@@ -160,9 +160,85 @@ template<typename T>
     return nullptr;
 }
 
+[[nodiscard]] inline void* native_rva(std::uintptr_t rva) {
+    const auto base = detail::module_base(config::kGameAssemblyModule);
+    return base && rva ? reinterpret_cast<void*>(base + rva) : nullptr;
+}
+
+[[nodiscard]] inline Method* method_by_rva(Class* klass, std::uintptr_t rva, int arg_count = -1) {
+    if (!klass || !rva) {
+        return nullptr;
+    }
+    for (Method* method : klass->methods()) {
+        if (method->rva() == rva && method->address() &&
+            (arg_count < 0 || static_cast<int>(method->param_count()) == arg_count)) {
+            return method;
+        }
+    }
+    auto& c = detail::ctx();
+    if (!c.api.class_get_parent) {
+        return nullptr;
+    }
+    void* parent = detail::spoofer::call(c.jmp_rdx, c.api.class_get_parent, const_cast<void*>(klass->raw()));
+    int depth = 0;
+    while (parent && depth++ < 8) {
+        const char* pname = c.api.get_class_name ? detail::spoofer::call(c.jmp_rdx, c.api.get_class_name, parent) : nullptr;
+        const char* pns = c.api.get_class_namespace ? detail::spoofer::call(c.jmp_rdx, c.api.get_class_namespace, parent) : "";
+        Class* parent_class = pname ? search_class(pname, pns ? pns : "") : nullptr;
+        if (parent_class) {
+            if (Method* found = method_by_rva(parent_class, rva, arg_count)) {
+                return found;
+            }
+        }
+        parent = detail::spoofer::call(c.jmp_rdx, c.api.class_get_parent, parent);
+    }
+    return nullptr;
+}
+
+[[nodiscard]] inline bool in_game_assembly(const void* address) {
+    static std::uintptr_t base = 0;
+    static std::uintptr_t end = 0;
+    if (!base) {
+        base = detail::module_base(config::kGameAssemblyModule);
+        if (base) {
+            const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+            const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
+            end = base + nt->OptionalHeader.SizeOfImage;
+        }
+    }
+    const auto value = reinterpret_cast<std::uintptr_t>(address);
+    return base && value >= base && value < end;
+}
+
+[[nodiscard]] inline bool readable_object(void* object) {
+    void* klass = nullptr;
+    return object && mem_read(object, klass) && in_game_assembly(klass);
+}
+
 [[nodiscard]] inline void* class_of(void* object) {
     auto& c = detail::ctx();
-    return object ? detail::spoofer::call(c.jmp_rdx, c.api.object_get_class, object) : nullptr;
+    return readable_object(object) ? detail::spoofer::call(c.jmp_rdx, c.api.object_get_class, object) : nullptr;
+}
+
+// Walk metadata parents only. Safe for pointers that have not been GC-validated yet.
+[[nodiscard]] inline bool is_readable_instance(void* object, const Class* klass) {
+    void* object_class = nullptr;
+    if (!klass || !mem_read(object, object_class) || !in_game_assembly(object_class)) {
+        return false;
+    }
+    void* current = object_class;
+    void* target = const_cast<void*>(klass->raw());
+    auto& c = detail::ctx();
+    for (int depth = 0; current && depth < 24; ++depth) {
+        if (current == target) {
+            return true;
+        }
+        if (!c.api.class_get_parent) {
+            break;
+        }
+        current = c.api.class_get_parent(current);
+    }
+    return false;
 }
 
 // The System.Type object for a class, for APIs like Object.FindObjectsOfType(Type).
@@ -176,13 +252,7 @@ template<typename T>
 }
 
 [[nodiscard]] inline bool is_instance_of(void* object, const Class* klass) {
-    auto& c = detail::ctx();
-    void* object_class = class_of(object);
-    if (!object_class || !klass || !c.api.class_is_assignable_from) {
-        return false;
-    }
-    return detail::spoofer::call(c.jmp_rdx, c.api.class_is_assignable_from,
-                                 const_cast<void*>(klass->raw()), object_class);
+    return is_readable_instance(object, klass);
 }
 
 // Managed arrays: Il2CppObject header, bounds pointer, length, then the elements.
@@ -207,26 +277,48 @@ template<typename T>
 
 template<typename T>
 [[nodiscard]] inline std::vector<T> array_to_vector(void* array) {
-    const std::size_t length = array_length(array);
+    if (!array) {
+        return {};
+    }
+    void* klass = nullptr;
+    if (!mem_read(array, klass) || !klass) {
+        return {};
+    }
+    std::uintptr_t raw_length = 0;
+    if (!mem_read(static_cast<std::uint8_t*>(array) + kArrayLengthOffset, raw_length)) {
+        return {};
+    }
+    const std::size_t length = static_cast<std::size_t>(raw_length);
+    if (length == 0 || length > 65536) {
+        return {};
+    }
     const T* data = array_data<T>(array);
-    return data ? std::vector<T>(data, data + length) : std::vector<T>{};
+    if (!data) {
+        return {};
+    }
+    T probe{};
+    if (!mem_read(data, probe)) {
+        return {};
+    }
+    return std::vector<T>(data, data + length);
 }
 
 // A strong GC handle keeps an object alive (and its pointer valid) until released.
-[[nodiscard]] inline std::uint32_t gc_hold(void* object) {
+// Call the GC exports directly: this build's free/get_target GC-validate the handle as a heap pointer.
+[[nodiscard]] inline void* gc_hold(void* object) {
     auto& c = detail::ctx();
-    return object && c.api.gchandle_new ? detail::spoofer::call(c.jmp_rdx, c.api.gchandle_new, object, false) : 0;
+    return readable_object(object) && c.api.gchandle_new ? c.api.gchandle_new(object, false) : nullptr;
 }
 
-[[nodiscard]] inline void* gc_target(std::uint32_t handle) {
+[[nodiscard]] inline void* gc_target(void* handle) {
     auto& c = detail::ctx();
-    return handle && c.api.gchandle_get_target ? detail::spoofer::call(c.jmp_rdx, c.api.gchandle_get_target, handle) : nullptr;
+    return handle && c.api.gchandle_get_target ? c.api.gchandle_get_target(handle) : nullptr;
 }
 
-inline void gc_release(std::uint32_t handle) {
+inline void gc_release(void* handle) {
     auto& c = detail::ctx();
     if (handle && c.api.gchandle_free) {
-        detail::spoofer::call(c.jmp_rdx, c.api.gchandle_free, handle);
+        c.api.gchandle_free(handle);
     }
 }
 

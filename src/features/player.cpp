@@ -1,16 +1,10 @@
 #include "features/player.hpp"
 
-#include "features/players.hpp"
-
 namespace il2cpp_base::features::player {
 
 void update() {
-    void* local = players::local_player();
-    il2cpp::Class* klass = players::player_class();
-    health.apply(local, klass);
-    stamina.apply(local, klass);
-    ammo.apply(local, klass);
-    money.apply(local, klass);
+    // Serious Bigness has no health/stamina/ammo/money fields on the player.
+    // Those stock FieldOverride guesses stay disabled; player_ctrl owns live tweaks.
 }
 
 } // namespace il2cpp_base::features::player

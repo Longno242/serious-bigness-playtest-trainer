@@ -75,15 +75,7 @@ void draw_crosshair() {
 } // namespace
 
 void update() {
-    void* camera = unity::main_camera();
-    if (camera != fov_camera) {
-        // New scene or camera; the old one's FOV can't be restored.
-        fov_camera = camera;
-        camera_fov = {};
-    }
-    camera_fov.apply(fov_enabled && camera, fov,
-        [&] { return unity::field_of_view(camera); },
-        [&](float value) { unity::set_field_of_view(camera, value); });
+    // FOV is owned by visual_ctrl so the orbit camera can be rewritten every frame.
 }
 
 void draw() {

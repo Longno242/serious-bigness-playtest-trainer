@@ -48,3 +48,4 @@ if ($LASTEXITCODE -ne 0) { throw 'build failed' }
 
 Write-Host ''
 Write-Host "built build\bin\$config\Il2cppBase.dll"
+Write-Host "built build\bin\$config\SeriousBignessInject.exe"

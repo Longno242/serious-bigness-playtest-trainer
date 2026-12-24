@@ -10,6 +10,8 @@
 #include "config.hpp"
 #include "core/logger.hpp"
 #include "core/main_thread.hpp"
+#include "game/offsets.hpp"
+#include "game/runtime.hpp"
 #include "il2cpp/helpers.hpp"
 
 namespace il2cpp_base::features::players {
@@ -19,8 +21,6 @@ constexpr ULONGLONG kRefreshMs = 500;
 constexpr std::size_t kMaxPlayers = 256;
 
 struct Tracked {
-    std::uint32_t object_handle = 0;
-    std::uint32_t transform_handle = 0;
     void* object = nullptr;
     void* transform = nullptr;
     std::string name;
@@ -71,10 +71,6 @@ bool alive(void* object) {
 }
 
 void release_all() {
-    for (const Tracked& t : tracked) {
-        il2cpp::gc_release(t.object_handle);
-        il2cpp::gc_release(t.transform_handle);
-    }
     tracked.clear();
     local = nullptr;
     local_tr = nullptr;
@@ -85,29 +81,30 @@ void refresh() {
     if (!klass) {
         return;
     }
+    // Scene loads spawn the local leader first. Enumerating PlayerControllers before
+    // that has been a crash window, and the player list is unused on the title screen.
+    if (!game::alive(game::local_controller())) {
+        return;
+    }
     for (void* object : unity::find_objects(klass)) {
         if (tracked.size() >= kMaxPlayers) {
             break;
         }
-        if (!alive(object)) {
+        if (!alive(object) || !il2cpp::is_readable_instance(object, klass)) {
             continue;
         }
         void* transform = unity::transform(object);
-        if (!transform) {
+        if (!alive(transform)) {
             continue;
         }
-        tracked.push_back({ il2cpp::gc_hold(object), il2cpp::gc_hold(transform), object, transform, unity::name(object) });
+        tracked.push_back({ object, transform, unity::name(object) });
     }
 }
 
 } // namespace
 
 void install() {
-    if (il2cpp::Class* object_class = il2cpp::search_class("Object", "UnityEngine")) {
-        if (il2cpp::Field* field = object_class->field("m_CachedPtr")) {
-            cached_ptr_offset = field->offset();
-        }
-    }
+    cached_ptr_offset = game::offsets::object::cached_ptr;
 }
 
 void update() {
@@ -162,7 +159,15 @@ void update() {
 
     local = nullptr;
     local_tr = nullptr;
-    if (local_index != SIZE_MAX) {
+    if (void* leader = game::local_controller(); leader && alive(leader)) {
+        local = leader;
+        local_tr = game::local_transform();
+        for (auto& player : next.players) {
+            if (player.object == local) {
+                player.local = true;
+            }
+        }
+    } else if (local_index != SIZE_MAX) {
         next.players[local_index].local = true;
         local = next.players[local_index].object;
         for (const Tracked& t : tracked) {

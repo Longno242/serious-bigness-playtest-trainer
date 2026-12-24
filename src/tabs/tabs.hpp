@@ -11,6 +11,10 @@ namespace il2cpp_base::tabs {
 void home();
 void player();
 void movement();
+void growth();
+void points();
+void time();
+void teleport();
 void player_list();
 void visuals();
 void world();

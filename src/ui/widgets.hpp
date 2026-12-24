@@ -39,12 +39,18 @@ bool combo(const char* label, int* current, std::initializer_list<const char*> i
 bool combo(const char* label, int* current, const char* const* items, int count);
 bool input(const char* hint, std::string* value);
 bool input(const char* hint, char* buffer, std::size_t size);
+bool input_int(const char* label, int* value);
+bool input_float(const char* label, float* value, const char* format = "%.2f");
 bool color(const char* label, float rgba[4]);
 bool segmented(const char* id, int* current, std::initializer_list<const char*> items);
+bool keybind(const char* label, int* vk);
 
 void text(const char* fmt, ...) IM_FMTARGS(1);
+void hint(const char* fmt, ...) IM_FMTARGS(1);
 void value(const char* label, const char* fmt, ...) IM_FMTARGS(2);
 void separator();
+const std::string& search();
+bool matches(const char* text);
 
 // Thread-safe. Shows a short message in the bottom-right corner, even with the menu closed.
 void notify(const char* fmt, ...) IM_FMTARGS(1);

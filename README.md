@@ -1,6 +1,10 @@
-# Il2cpp Base
+# Serious Bigness Playtest — IL2CPP trainer
 
-C++ base for IL2CPP Unity mods. Single-player games only.
+Fork of [Il2cpp-Base](https://github.com/Longno242/Il2cpp-Base) configured for **Serious Bigness Playtest** (`kaiju.exe`): dump-backed growth, points, player control, and leaderboard display overrides.
+
+**Game developers:** see **[DEVELOPER.md](DEVELOPER.md)** for how leaderboard/name/score abuse works in this trainer and what to patch server-side or in Kaiju to reduce abuse.
+
+C++ IL2CPP mod base. Intended for **offline / private playtest** use.
 
 You get a runtime IL2CPP resolver (no dumper needed), MinHook, a DX11 ImGui menu, a class explorer, a crash handler and logging.
 
@@ -21,14 +25,20 @@ The first run downloads Dear ImGui v1.92.9b and MinHook v1.3.4 into `vendor/`. A
 - `.\build.ps1 -Debug` for a debug build
 - `.\build.ps1 -Clean` to wipe `build/` first
 
-Output: `build/bin/Release/Il2cppBase.dll`
+Output: `build/bin/Release/Il2cppBase.dll` and `build/bin/Release/SeriousBignessInject.exe`
 
 ## Use
 
-Inject the DLL with whatever injector you use. It waits for `GameAssembly.dll` on its own.
+Start Serious Bigness Playtest, then run `inject.bat` or:
 
-- **Insert** opens the menu (`kMenuKey` in `src/config.hpp`)
-- The log goes to `Il2cppBase.log` next to the game exe, and to a console if `kShowConsole` is on
+```powershell
+.\build\bin\Release\SeriousBignessInject.exe --wait
+```
+
+The injector looks for `kaiju.exe` and loads `Il2cppBase.dll`. The trainer waits for `GameAssembly.dll` on its own.
+
+- **Delete** opens the menu (`kMenuKey` in `src/config.hpp`)
+- The log goes to `SeriousBignessTrainer.log` next to the game exe, and to a console if `kShowConsole` is on
 - While the menu is open the game's cursor is unlocked and clicks over the menu don't reach the game. Both can be turned off in Settings.
 
 ## What's in the menu

@@ -10,6 +10,7 @@ void world() {
 
     ui::section("Rendering", [] {
         ui::toggle("No fog", &w::no_fog);
+        ui::hint("Writes UnityEngine.RenderSettings.fog. AtmosphereDriver can still push fog later.");
     });
 
     ui::section("Performance", [] {

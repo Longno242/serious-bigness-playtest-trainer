@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdio>
 
+#include <Windows.h>
+
 #include "config.hpp"
 #include "core/logger.hpp"
 #include "il2cpp/detail/api.hpp"
@@ -78,6 +80,20 @@ inline void* Method::invoke(void* instance, void** params) const {
     auto& c = detail::ctx();
     if (!method_info_ || !c.api.runtime_invoke) {
         return nullptr;
+    }
+    if (!is_static() && !instance) {
+        return nullptr;
+    }
+    if (instance) {
+        void* klass = nullptr;
+        __try {
+            klass = *static_cast<void**>(instance);
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            return nullptr;
+        }
+        if (!klass) {
+            return nullptr;
+        }
     }
     if (c.api.thread_attach && c.api.domain_get) {
         void* domain = detail::spoofer::call(c.jmp_rdx, c.api.domain_get);

@@ -4,13 +4,15 @@
 
 #include "core/hooks.hpp"
 #include "core/logger.hpp"
+#include "game/offsets.hpp"
+#include "game/runtime.hpp"
 #include "il2cpp/resolver.hpp"
 
 namespace il2cpp_base::features::example_hook {
 namespace {
 
 constexpr const char* kAssembly = "Assembly-CSharp.dll";
-constexpr const char* kNamespace = "";
+constexpr const char* kNamespace = "Kaiju";
 constexpr const char* kClass = "PlayerController";
 constexpr const char* kMethod = "Update";
 constexpr const char* kHookName = "Example.PlayerController.Update";
@@ -33,15 +35,13 @@ void hk_update(void* self, const void* method) {
 } // namespace
 
 void install() {
-    il2cpp::Image* image = il2cpp::image(kAssembly);
-    il2cpp::Class* klass = image ? image->klass(kClass, kNamespace) : nullptr;
-    il2cpp::Method* method = klass ? klass->method(kMethod, 0) : nullptr;
-    if (!method || !method->address()) {
-        LOG_INFO("Example", "%s.%s not in this game, example hook skipped", kClass, kMethod);
+    void* address = game::native(game::offsets::player::update);
+    if (!address) {
+        LOG_INFO("Example", "%s.%s RVA not available, example hook skipped", kClass, kMethod);
         return;
     }
 
-    if (hooks::install(kHookName, method->address(), &hk_update, &original)) {
+    if (hooks::install(kHookName, address, &hk_update, &original)) {
         hooks::set_enabled(kHookName, enabled);
     }
 }

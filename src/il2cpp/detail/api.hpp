@@ -105,11 +105,12 @@ struct ApiTable {
     std::uint32_t (*array_length)(void* array) = nullptr;
     void* (*array_class_get)(void* element_class, std::uint32_t rank) = nullptr;
 
-    // GC handles keep managed objects alive between frames
-    std::uint32_t (*gchandle_new)(void* obj, bool pinned) = nullptr;
-    std::uint32_t (*gchandle_new_weakref)(void* obj, bool track_resurrection) = nullptr;
-    void* (*gchandle_get_target)(std::uint32_t handle) = nullptr;
-    void (*gchandle_free)(std::uint32_t handle) = nullptr;
+    // Unity 6000 in this game returns and accepts GC heap pointers for handles.
+    // Classic IL2CPP used uint32_t IDs; those still fit in the low bits of a pointer.
+    void* (*gchandle_new)(void* obj, bool pinned) = nullptr;
+    void* (*gchandle_new_weakref)(void* obj, bool track_resurrection) = nullptr;
+    void* (*gchandle_get_target)(void* handle) = nullptr;
+    void (*gchandle_free)(void* handle) = nullptr;
     void (*gc_collect)(int max_generation) = nullptr;
     std::int64_t (*gc_get_used_size)() = nullptr;
     std::int64_t (*gc_get_heap_size)() = nullptr;

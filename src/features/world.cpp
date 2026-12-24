@@ -24,6 +24,16 @@ void install() {
 }
 
 void update() {
+    if (game_info.unity_version.empty() || game_info.product.empty()) {
+        Info next{ unity::product_name(), unity::unity_version() };
+        std::lock_guard lock(info_mutex);
+        if (game_info.product.empty()) {
+            game_info.product = std::move(next.product);
+        }
+        if (game_info.unity_version.empty()) {
+            game_info.unity_version = std::move(next.unity_version);
+        }
+    }
     fog.apply(no_fog, false, unity::fog, unity::set_fog);
     frame_rate.apply(fps_unlock, fps_target, unity::target_frame_rate, unity::set_target_frame_rate);
     vsync.apply(vsync_off || fps_unlock, 0, unity::vsync_count, unity::set_vsync_count);

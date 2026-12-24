@@ -3,12 +3,16 @@
 #include <imgui_internal.h>
 #include <misc/cpp/imgui_stdlib.h>
 
+#include <Windows.h>
+
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <deque>
 #include <mutex>
+#include <string>
 
 #include "il2cpp/resolver.hpp"
 #include "ui/overlay.hpp"
@@ -37,6 +41,8 @@ Page g_page;
 int g_tab = 0;
 int g_shown_tab = -1;
 float g_tab_fade = 0.0f;
+std::string g_search;
+int* g_capturing_bind = nullptr;
 
 struct Toast {
     std::string text;
@@ -120,9 +126,9 @@ void draw_sidebar_footer(ImVec2 pos, float sidebar_w, float height) {
     dl->AddLine(ImVec2(pos.x + px(14.0f), base.y - px(14.0f)),
         ImVec2(pos.x + sidebar_w - px(14.0f), base.y - px(14.0f)), col(color::kBorder));
     dl->AddCircleFilled(ImVec2(base.x + px(3.0f), base.y + font * 0.5f), px(3.5f),
-        col(ready ? color::kAccent : color::kTextMute));
+        col(ready ? color::kOk : color::kWarn));
     dl->AddText(ImVec2(base.x + px(14.0f), base.y), col(color::kTextDim),
-        ready ? "Runtime ready" : "Waiting for runtime");
+        ready ? "Game attached" : "Waiting for runtime");
 
     char hint[64]{};
     snprintf(hint, sizeof(hint), "%s to hide", overlay::menu_key_name());
@@ -204,7 +210,7 @@ void window(const char* title, std::span<const Tab> tabs) {
     }
     g_tab = std::clamp(g_tab, 0, static_cast<int>(tabs.size()) - 1);
 
-    const ImVec2 size(px(820.0f), px(520.0f));
+    const ImVec2 size(px(940.0f), px(620.0f));
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowSize(size, ImGuiCond_Always);
     ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
@@ -236,15 +242,18 @@ void window(const char* title, std::span<const Tab> tabs) {
     ImGui::TextUnformatted("v" IL2CPP_BASE_VERSION);
     ImGui::PopStyleColor();
 
-    ImGui::SetCursorPos(ImVec2(px(10.0f), px(86.0f)));
+    ImGui::SetCursorPos(ImVec2(px(10.0f), px(78.0f)));
+    ImGui::BeginChild("##sidebar", ImVec2(sidebar_w - px(8.0f), size.y - px(150.0f)), ImGuiChildFlags_None,
+        ImGuiWindowFlags_NoBackground);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, px(2.0f)));
     for (int i = 0; i < static_cast<int>(tabs.size()); ++i) {
-        ImGui::SetCursorPosX(px(10.0f));
-        if (sidebar_item(tabs[i].name, i == g_tab, sidebar_w - px(20.0f))) {
+        ImGui::SetCursorPosX(px(4.0f));
+        if (sidebar_item(tabs[i].name, i == g_tab, sidebar_w - px(24.0f))) {
             g_tab = i;
         }
     }
     ImGui::PopStyleVar();
+    ImGui::EndChild();
     draw_sidebar_footer(pos, sidebar_w, size.y);
 
     const Tab& tab = tabs[g_tab];
@@ -256,12 +265,17 @@ void window(const char* title, std::span<const Tab> tabs) {
     const float fade = ease_out(g_tab_fade);
 
     const float content_x = sidebar_w + px(24.0f);
-    ImGui::SetCursorPos(ImVec2(content_x, px(20.0f)));
+    ImGui::SetCursorPos(ImVec2(content_x, px(18.0f)));
     ImGui::PushFont(style::semibold(), 21.0f);
     ImGui::TextUnformatted(tab.name);
     ImGui::PopFont();
 
-    ImGui::SetCursorPos(ImVec2(content_x, ImGui::GetCursorPosY() + px(6.0f)));
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(size.x - px(250.0f));
+    ImGui::SetNextItemWidth(px(220.0f));
+    ImGui::InputTextWithHint("##search", "Search features", &g_search);
+
+    ImGui::SetCursorPos(ImVec2(content_x, ImGui::GetCursorPosY() + px(8.0f)));
     const ImVec2 page_size(size.x - content_x - px(14.0f), size.y - ImGui::GetCursorPosY() - px(14.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * fade);
     if (ImGui::BeginChild("##page", page_size, ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground)) {
@@ -444,6 +458,67 @@ bool input(const char* hint, char* buffer, std::size_t size) {
     return changed;
 }
 
+bool input_int(const char* label, int* value) {
+    ImGui::PushID(label);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(label);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    const bool changed = ImGui::InputInt("##int", value);
+    ImGui::PopID();
+    return changed;
+}
+
+bool input_float(const char* label, float* value, const char* format) {
+    ImGui::PushID(label);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(label);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    const bool changed = ImGui::InputFloat("##float", value, 0.0f, 0.0f, format);
+    ImGui::PopID();
+    return changed;
+}
+
+bool keybind(const char* label, int* vk) {
+    ImGui::PushID(label);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(label);
+    ImGui::SameLine();
+    const bool capturing = g_capturing_bind == vk;
+    char caption[48]{};
+    if (capturing) {
+        snprintf(caption, sizeof(caption), "Press a key");
+    } else if (*vk <= 0) {
+        snprintf(caption, sizeof(caption), "None");
+    } else {
+        UINT scan = MapVirtualKeyW(static_cast<UINT>(*vk), MAPVK_VK_TO_VSC);
+        if (GetKeyNameTextA(static_cast<LONG>(scan << 16), caption, sizeof(caption)) <= 0) {
+            snprintf(caption, sizeof(caption), "VK %d", *vk);
+        }
+    }
+    const bool pressed = button(caption, px(110.0f));
+    if (pressed) {
+        g_capturing_bind = vk;
+    }
+    bool changed = false;
+    if (capturing) {
+        for (int key = 1; key < 256; ++key) {
+            if (key == VK_DELETE) {
+                continue;
+            }
+            if (GetAsyncKeyState(key) & 0x8000) {
+                *vk = (key == VK_ESCAPE) ? 0 : key;
+                g_capturing_bind = nullptr;
+                changed = true;
+                break;
+            }
+        }
+    }
+    ImGui::PopID();
+    return changed;
+}
+
 bool color(const char* label, float rgba[4]) {
     ImGui::PushID(label);
     const ImVec2 start = ImGui::GetCursorScreenPos();
@@ -516,6 +591,32 @@ void text(const char* fmt, ...) {
     ImGui::TextWrappedV(fmt, args);
     ImGui::PopStyleColor();
     va_end(args);
+}
+
+void hint(const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    ImGui::PushStyleColor(ImGuiCol_Text, color::kTextMute);
+    ImGui::TextWrappedV(fmt, args);
+    ImGui::PopStyleColor();
+    va_end(args);
+}
+
+const std::string& search() {
+    return g_search;
+}
+
+bool matches(const char* label) {
+    if (g_search.empty() || !label) {
+        return true;
+    }
+    const char* end = ImGui::FindRenderedTextEnd(label);
+    std::string hay(label, end);
+    std::string needle = g_search;
+    auto lower = [](unsigned char c) { return static_cast<char>(std::tolower(c)); };
+    std::transform(hay.begin(), hay.end(), hay.begin(), lower);
+    std::transform(needle.begin(), needle.end(), needle.begin(), lower);
+    return hay.find(needle) != std::string::npos;
 }
 
 void value(const char* label, const char* fmt, ...) {

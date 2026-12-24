@@ -164,6 +164,14 @@ bool should_block(UINT msg) {
 LRESULT CALLBACK hk_wndproc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
     if (g.tick_msg != 0 && msg == g.tick_msg) {
         g.tick_pending.store(false);
+        if (g.hwnd) {
+            const auto current = reinterpret_cast<WNDPROC>(GetWindowLongPtrW(g.hwnd, GWLP_WNDPROC));
+            if (current && current != &hk_wndproc) {
+                g.wndproc = current;
+                SetWindowLongPtrW(g.hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&hk_wndproc));
+                LOG_INFO("Overlay", "rehooked window procedure");
+            }
+        }
         main_thread::run_pending();
         cursor::update();
         features::update();
@@ -172,6 +180,13 @@ LRESULT CALLBACK hk_wndproc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
 
     if (g.imgui_ready.load()) {
         const bool open = g.menu_open.load();
+        if (open && (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP)) {
+            static bool logged_mouse = false;
+            if (!logged_mouse) {
+                logged_mouse = true;
+                LOG_INFO("Overlay", "mouse button message %u", msg);
+            }
+        }
         if (open || msg != WM_SETCURSOR) {
             LRESULT handled = 0;
             {
@@ -302,6 +317,15 @@ void render(IDXGISwapChain* swap) {
     {
         std::lock_guard lock(g.input_mutex);
         ImGui_ImplWin32_NewFrame();
+        // Unity can swallow mouse button messages; poll so the menu stays clickable.
+        if (g.menu_open.load() && g.hwnd) {
+            POINT pt{};
+            if (GetCursorPos(&pt) && ScreenToClient(g.hwnd, &pt)) {
+                ImGui::GetIO().AddMousePosEvent(static_cast<float>(pt.x), static_cast<float>(pt.y));
+            }
+            ImGui::GetIO().AddMouseButtonEvent(0, (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0);
+            ImGui::GetIO().AddMouseButtonEvent(1, (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0);
+        }
         ImGui::NewFrame();
     }
 

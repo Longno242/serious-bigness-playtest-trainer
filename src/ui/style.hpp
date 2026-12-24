@@ -16,8 +16,10 @@ inline constexpr ImU32 kControlPress = IM_COL32(48, 48, 54, 255);
 inline constexpr ImU32 kText         = IM_COL32(237, 237, 239, 255);
 inline constexpr ImU32 kTextDim      = IM_COL32(150, 150, 158, 255);
 inline constexpr ImU32 kTextMute     = IM_COL32(92, 92, 100, 255);
-inline constexpr ImU32 kAccent       = IM_COL32(244, 244, 245, 255);
-inline constexpr ImU32 kOnAccent     = IM_COL32(11, 11, 12, 255);
+inline constexpr ImU32 kAccent       = IM_COL32(156, 122, 196, 255);
+inline constexpr ImU32 kOnAccent     = IM_COL32(18, 14, 24, 255);
+inline constexpr ImU32 kOk           = IM_COL32(126, 184, 148, 255);
+inline constexpr ImU32 kWarn         = IM_COL32(196, 154, 92, 255);
 
 } // namespace color
 

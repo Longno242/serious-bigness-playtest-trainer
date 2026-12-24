@@ -54,3 +54,19 @@ set_target_properties(Il2cppBase PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/bin/Debug
     RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/bin/Release
 )
+
+add_executable(SeriousBignessInject tools/injector.cpp)
+target_include_directories(SeriousBignessInject PRIVATE src)
+target_compile_definitions(SeriousBignessInject PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    UNICODE
+    _UNICODE
+)
+target_compile_options(SeriousBignessInject PRIVATE /W4 /permissive- /utf-8)
+target_link_libraries(SeriousBignessInject PRIVATE kernel32)
+set_target_properties(SeriousBignessInject PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/bin/Debug
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/bin/Release
+)
