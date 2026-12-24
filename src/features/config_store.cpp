@@ -11,9 +11,11 @@
 
 #include "config.hpp"
 #include "core/logger.hpp"
+#include "features/catalog.hpp"
 #include "features/growth.hpp"
 #include "features/hotkeys.hpp"
 #include "features/leaderboard_name.hpp"
+#include "features/online_join.hpp"
 #include "features/player_ctrl.hpp"
 #include "features/points.hpp"
 #include "features/time_ctrl.hpp"
@@ -85,6 +87,18 @@ void save() {
     write_bool(out, "points.lock", points::lock_enabled);
     write_int(out, "points.lock_amount", points::lock_amount);
     write_int(out, "points.add_amount", points::add_amount);
+    write_bool(out, "points.infinite_stars", points::infinite_stars);
+    write_bool(out, "points.stars_lock", points::stars_lock_enabled);
+    write_int(out, "points.stars_lock_amount", points::stars_lock_amount);
+
+    write_bool(out, "catalog.unlock_all", catalog::unlock_all);
+    write_bool(out, "catalog.unlock_dress_up", catalog::unlock_dress_up);
+    write_bool(out, "catalog.free_purchases", catalog::free_purchases);
+
+    write_bool(out, "online.bypass_friends", online_join::bypass_friend_checks);
+    out << "online.lobby_id=" << online_join::lobby_id << '\n';
+    out << "online.user_id=" << online_join::product_user_id << '\n';
+    out << "online.connect=" << online_join::connect_token << '\n';
 
     write_bool(out, "time.speed_enabled", time_ctrl::speed_enabled);
     write_float(out, "time.speed", time_ctrl::speed);
@@ -186,6 +200,25 @@ void load() {
     points::lock_enabled = as_bool(map, "points.lock", points::lock_enabled);
     points::lock_amount = as_int(map, "points.lock_amount", points::lock_amount);
     points::add_amount = as_int(map, "points.add_amount", points::add_amount);
+    points::infinite_stars = as_bool(map, "points.infinite_stars", points::infinite_stars);
+    points::stars_lock_enabled = as_bool(map, "points.stars_lock", points::stars_lock_enabled);
+    points::stars_lock_amount = as_int(map, "points.stars_lock_amount", points::stars_lock_amount);
+
+    catalog::unlock_all = as_bool(map, "catalog.unlock_all", catalog::unlock_all);
+    catalog::unlock_dress_up = as_bool(map, "catalog.unlock_dress_up", catalog::unlock_dress_up);
+    catalog::free_purchases = as_bool(map, "catalog.free_purchases", catalog::free_purchases);
+
+    online_join::bypass_friend_checks =
+        as_bool(map, "online.bypass_friends", online_join::bypass_friend_checks);
+    if (const auto it = map.find("online.lobby_id"); it != map.end()) {
+        strncpy_s(online_join::lobby_id, it->second.c_str(), sizeof(online_join::lobby_id) - 1);
+    }
+    if (const auto it = map.find("online.user_id"); it != map.end()) {
+        strncpy_s(online_join::product_user_id, it->second.c_str(), sizeof(online_join::product_user_id) - 1);
+    }
+    if (const auto it = map.find("online.connect"); it != map.end()) {
+        strncpy_s(online_join::connect_token, it->second.c_str(), sizeof(online_join::connect_token) - 1);
+    }
 
     time_ctrl::speed_enabled = as_bool(map, "time.speed_enabled", time_ctrl::speed_enabled);
     time_ctrl::speed = as_float(map, "time.speed", time_ctrl::speed);

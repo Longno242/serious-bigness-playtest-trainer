@@ -13,9 +13,14 @@ namespace il2cpp_base::features::points {
 namespace {
 
 using add_coins_fn = void (*)(void* self, int coins, const void* method);
+using int_fn = int (*)(void* self, const void* method);
+using bool_star_fn = bool (*)(void* self, void* star, const void* method);
 
 add_coins_fn original_earned = nullptr;
 add_coins_fn original_banked = nullptr;
+int_fn original_spendable_stars = nullptr;
+int_fn original_stars_spent = nullptr;
+bool_star_fn original_has_star = nullptr;
 bool applying = false;
 
 il2cpp::Method* get_banked = nullptr;
@@ -24,10 +29,15 @@ il2cpp::Method* add_banked_method = nullptr;
 il2cpp::Method* add_earned_method = nullptr;
 il2cpp::Method* debug_add = nullptr;
 il2cpp::Method* get_stars = nullptr;
+il2cpp::Method* get_stars_spent = nullptr;
 il2cpp::Method* get_run_coins = nullptr;
 
 int held_banked = 0;
+int held_stars = 0;
 bool hold_armed = false;
+bool stars_hold_armed = false;
+
+constexpr int kInfiniteStarsValue = 99999;
 
 int scaled(int value) {
     if (!multiplier_enabled || applying || value <= 0) {
@@ -46,6 +56,27 @@ void hk_banked(void* self, int coins, const void* method) {
     if (original_banked) {
         original_banked(self, scaled(coins), method);
     }
+}
+
+int hk_spendable_stars(void* self, const void* method) {
+    if (infinite_stars || stars_lock_enabled) {
+        return stars_lock_enabled ? stars_lock_amount : kInfiniteStarsValue;
+    }
+    return original_spendable_stars ? original_spendable_stars(self, method) : 0;
+}
+
+int hk_stars_spent(void* self, const void* method) {
+    if (infinite_stars) {
+        return 0;
+    }
+    return original_stars_spent ? original_stars_spent(self, method) : 0;
+}
+
+bool hk_has_star(void* self, void* star, const void* method) {
+    if (infinite_stars) {
+        return true;
+    }
+    return original_has_star ? original_has_star(self, star, method) : false;
 }
 
 void set_banked(int target) {
@@ -83,6 +114,7 @@ void install() {
     add_earned_method = game::method_at(klass, game::offsets::progression::add_earned_coins, 1);
     debug_add = game::method_at(klass, game::offsets::progression::debug_add_banked_coins, 1);
     get_stars = game::method_at(klass, game::offsets::progression::get_spendable_stars, 0);
+    get_stars_spent = game::method_at(klass, game::offsets::progression::get_stars_spent, 0);
 
     il2cpp::Class* pickup = game::klass("Assembly-CSharp.dll", "PickupSystem", "Kaiju");
     get_run_coins = game::method_at(pickup, game::offsets::pickup::get_local_coins_collected, 0);
@@ -97,11 +129,21 @@ void install() {
     } else {
         LOG_WARN("Points", "ProgressionManager.AddBankedCoins RVA not available");
     }
+    if (void* spendable = game::native(game::offsets::progression::get_spendable_stars)) {
+        hooks::install("Points.SpendableStars", spendable, &hk_spendable_stars, &original_spendable_stars);
+    }
+    if (void* spent = game::native(game::offsets::progression::get_stars_spent)) {
+        hooks::install("Points.StarsSpent", spent, &hk_stars_spent, &original_stars_spent);
+    }
+    if (void* has = game::native(game::offsets::progression::has_star)) {
+        hooks::install("Points.HasStar", has, &hk_has_star, &original_has_star);
+    }
 }
 
 void update() {
     if (!game::progression()) {
         hold_armed = false;
+        stars_hold_armed = false;
         std::lock_guard lock(reading_mutex);
         shared_reading = {};
         return;
@@ -126,6 +168,23 @@ void update() {
         hold_armed = false;
     }
 
+    const int current_stars = stars();
+    if (stars_lock_enabled && !infinite_stars) {
+        stars_hold_armed = false;
+    } else if (infinite_stars) {
+        if (!stars_hold_armed) {
+            held_stars = current_stars;
+            stars_hold_armed = true;
+        } else if (current_stars < held_stars) {
+            // Spendable stars are restored through the getter hook.
+            held_stars = kInfiniteStarsValue;
+        } else {
+            held_stars = current_stars;
+        }
+    } else {
+        stars_hold_armed = false;
+    }
+
     Reading next;
     next.ready = true;
     next.banked = current;
@@ -139,6 +198,9 @@ void update() {
 void shutdown() {
     hooks::remove("Points.AddEarnedCoins");
     hooks::remove("Points.AddBankedCoins");
+    hooks::remove("Points.SpendableStars");
+    hooks::remove("Points.StarsSpent");
+    hooks::remove("Points.HasStar");
 }
 
 void add_banked() {

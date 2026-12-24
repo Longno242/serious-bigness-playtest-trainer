@@ -1,6 +1,7 @@
 #include "tabs/tabs.hpp"
 
 #include "core/main_thread.hpp"
+#include "features/catalog.hpp"
 #include "features/points.hpp"
 #include "ui/widgets.hpp"
 
@@ -35,6 +36,26 @@ void points() {
         }
     });
 
+    ui::section("Catalog", [] {
+        namespace c = features::catalog;
+        const c::Status st = c::status();
+        ui::value("Progression", "%s", st.progression_ready ? "ready" : "waiting");
+        ui::toggle("Unlock all catalog items", &c::unlock_all);
+        ui::toggle("Unlock all dress-up items", &c::unlock_dress_up);
+        ui::hint("Catalog props + customize / dress-up cosmetics (hideout wardrobe).");
+        ui::toggle("Free cosmetic purchases", &c::free_purchases);
+        ui::hint("Hooks shop buys to cost 0 coins and 0 stars.");
+        if (ui::button("Grant all to save file")) {
+            main_thread::post([] { c::request_grant_all(); });
+        }
+        ui::hint("Writes catalog topples and cosmetic ownership, then saves. Open hideout first.");
+        if (!st.last_detail.empty()) {
+            ui::value("Last grant", "%s", st.last_detail.c_str());
+            ui::value("Props marked", "%d", st.last_props_marked);
+            ui::value("Cosmetics bought", "%d", st.last_cosmetics_bought);
+        }
+    });
+
     ui::section("Balance", [] {
         if (ui::matches("Infinite points")) {
             ui::toggle("Infinite coins", &p::infinite);
@@ -43,6 +64,14 @@ void points() {
         if (ui::matches("Points lock")) {
             ui::toggle("Coin lock", &p::lock_enabled);
             ui::input_int("Locked amount", &p::lock_amount);
+        }
+        if (ui::matches("Infinite stars")) {
+            ui::toggle("Infinite stars", &p::infinite_stars);
+            ui::hint("Hooks spendable stars, stars spent, and HasStar.");
+        }
+        ui::toggle("Star lock", &p::stars_lock_enabled);
+        if (p::stars_lock_enabled) {
+            ui::input_int("Locked stars", &p::stars_lock_amount);
         }
     });
 }

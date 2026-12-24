@@ -5,7 +5,10 @@ namespace il2cpp_base::features::points {
 inline bool multiplier_enabled = false;
 inline float multiplier = 2.0f;
 inline bool infinite = false;
+inline bool infinite_stars = false;
 inline bool lock_enabled = false;
+inline bool stars_lock_enabled = false;
+inline int stars_lock_amount = 99;
 inline int lock_amount = 0;
 inline int add_amount = 100;
 

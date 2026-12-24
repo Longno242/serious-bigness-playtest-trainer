@@ -13,6 +13,7 @@ void player();
 void movement();
 void growth();
 void points();
+void online();
 void time();
 void teleport();
 void player_list();

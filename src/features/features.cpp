@@ -6,10 +6,12 @@
 #include "features/growth.hpp"
 #include "features/hotkeys.hpp"
 #include "features/leaderboard_name.hpp"
+#include "features/online_join.hpp"
 #include "features/movement.hpp"
 #include "features/player.hpp"
 #include "features/player_ctrl.hpp"
 #include "features/players.hpp"
+#include "features/catalog.hpp"
 #include "features/points.hpp"
 #include "features/teleport.hpp"
 #include "features/time_ctrl.hpp"
@@ -30,6 +32,8 @@ void install() {
     example_hook::install();
     growth::install();
     leaderboard_name::install();
+    online_join::install();
+    catalog::install();
     points::install();
     time_ctrl::install();
     player_ctrl::install();
@@ -46,6 +50,8 @@ void update() {
     time_ctrl::update();
     growth::update();
     leaderboard_name::update();
+    online_join::update();
+    catalog::update();
     points::update();
     player_ctrl::update();
     visual_ctrl::update();
@@ -64,6 +70,8 @@ void shutdown() {
     visual_ctrl::shutdown();
     player_ctrl::shutdown();
     time_ctrl::shutdown();
+    online_join::shutdown();
+    catalog::shutdown();
     points::shutdown();
     growth::shutdown();
     leaderboard_name::shutdown();

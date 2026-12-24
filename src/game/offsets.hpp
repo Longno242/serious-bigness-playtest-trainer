@@ -101,6 +101,7 @@ inline constexpr std::uint64_t invoke_level_applied = 0x6F72E0;
 
 namespace game_manager {
 inline constexpr std::size_t tutorial_phase_time = 0x484;
+inline constexpr std::size_t party = 0x508;
 inline constexpr std::size_t growth = 0x510;
 inline constexpr std::size_t session_time = 0x530;
 inline constexpr std::size_t session_elapsed = 0x534;
@@ -112,12 +113,24 @@ inline constexpr std::uint64_t get_session_elapsed = 0x65C580;
 }
 
 namespace progression {
+inline constexpr std::size_t owned_cosmetics_field = 0x28;
+inline constexpr std::size_t toppled_props_field = 0x30;
+inline constexpr std::size_t catalog_field = 0x40;
+
 inline constexpr std::uint64_t get_earned_coins = 0x5CC580;
 inline constexpr std::uint64_t get_banked_coins = 0x5CC510;
 inline constexpr std::uint64_t add_earned_coins = 0x5C8B40;
 inline constexpr std::uint64_t add_banked_coins = 0x5C8A40;
 inline constexpr std::uint64_t debug_add_banked_coins = 0x5C9FF0;
 inline constexpr std::uint64_t get_spendable_stars = 0x5CC920;
+inline constexpr std::uint64_t get_stars_spent = 0x5CC9D0;
+inline constexpr std::uint64_t has_star = 0x5CA370;
+inline constexpr std::uint64_t owns_cosmetic = 0x5CAD30;
+inline constexpr std::uint64_t try_buy_cosmetic = 0x5CBA00;
+inline constexpr std::uint64_t has_toppled_prop = 0x5CA400;
+inline constexpr std::uint64_t store_toppled_props = 0x5CB950;
+inline constexpr std::uint64_t save_now = 0x5CB490;
+inline constexpr std::uint64_t prop_catalog_instance = 0x6D2B10;
 }
 
 namespace pickup {

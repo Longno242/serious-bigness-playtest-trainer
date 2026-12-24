@@ -1,6 +1,8 @@
 # Serious Bigness Playtest — IL2CPP trainer
 
-Fork of [Il2cpp-Base](https://github.com/Longno242/Il2cpp-Base) configured for **Serious Bigness Playtest** (`kaiju.exe`): dump-backed growth, points, player control, and leaderboard display overrides.
+Fork of [Il2cpp-Base](https://github.com/Longno242/Il2cpp-Base) configured for **Serious Bigness Playtest** (`kaiju.exe`): dump-backed growth, coins/stars, catalog and dress-up unlocks, EOS/online join helpers, player control, and leaderboard display overrides.
+
+**Repo:** [Longno242/serious-bigness-playtest-trainer](https://github.com/Longno242/serious-bigness-playtest-trainer)
 
 **Game developers:** see **[DEVELOPER.md](DEVELOPER.md)** for how leaderboard/name/score abuse works in this trainer and what to patch server-side or in Kaiju to reduce abuse.
 
@@ -15,8 +17,8 @@ Mono games won't work. If the game has no `GameAssembly.dll`, use [Mono-Base](ht
 Needs Windows x64, Visual Studio 2022 or 2026 with the C++ workload, CMake 3.21+ and Git.
 
 ```powershell
-git clone https://github.com/Longno242/Il2cpp-Base.git
-cd Il2cpp-Base
+git clone https://github.com/Longno242/serious-bigness-playtest-trainer.git
+cd serious-bigness-playtest-trainer
 .\build.ps1
 ```
 
@@ -46,20 +48,34 @@ The injector looks for `kaiju.exe` and loads `Il2cppBase.dll`. The trainer waits
 | Tab | |
 | --- | --- |
 | Home | game info, quick toggles, getting started |
-| Player | local player info, lock health / stamina / ammo / money |
-| Movement | speed hack, custom gravity, move speed and jump force |
-| Player List | every object of your player class, distance, teleport |
-| Visuals | ESP (names, distance, snaplines), FOV, crosshair |
-| World | no fog, FPS unlock, VSync |
+| Player | god mode, fly/noclip, abilities, **in-game leaderboard name** overrides |
+| Movement | speed, jump, gravity, movement unlocks |
+| Growth | XP multiplier, level lock/cap, height past progression cap |
+| Points | **coins** (multiplier, infinite, lock), **stars** (infinite, lock), **catalog** unlock |
+| Online | join by **EOS lobby id**, user id, or connect token; Steam invite overlay; friend-gate bypass |
+| Time | session timers, slow/fast, freeze |
+| Teleport | saved positions, teleport to cursor |
+| Visuals | FOV, saturation, no screen shake |
+| World | fog, atmosphere tweaks |
+| Player List | other `PlayerController` instances, distance, teleport |
 | Explorer | browse assemblies, classes, fields and methods |
 | Log | live log |
 | Settings | UI scale, cursor and input options |
 
-Speed, gravity, FOV, fog and FPS use plain UnityEngine APIs and work in most games straight away.
+This build is wired to Kaiju types (`ProgressionManager`, `PartyGrowth`, `Party`, EOS lobby APIs). It does not use generic Il2cpp-Base health/ammo field guesses on the Player tab.
 
-Everything player-related needs your game's player class. Find it in Explorer, type it into Player List and hit Apply (or set `kPlayerClass` in `src/config.hpp`). The closest one to the camera counts as you.
+### Points and catalog
 
-The Player and Movement locks write a field on that class every frame. The field names (`health`, `moveSpeed`, ...) are guesses and can be edited in the menu. Each one shows whether it found the field.
+- **Infinite coins** — restores banked balance when it drops.
+- **Infinite stars** — hooks spendable stars, stars spent, and `HasStar`.
+- **Unlock all catalog items** — props and cosmetics show as owned/collected.
+- **Unlock all dress-up items** — hideout wardrobe / customize checks.
+- **Free cosmetic purchases** — shop buys at 0 coins / 0 stars.
+- **Grant all to save file** — writes catalog topples and cosmetic ownership, then saves (use from hideout after load).
+
+### Online
+
+Multiplayer sessions use **Epic Online Services (EOS)**. The **Online** tab calls the same join paths as the game (`JoinLobbyById`, `Party.JoinFriend`, `FindFriendByConnect`). You still need a lobby id or host online id from the host; closed doors or host reject can block joins.
 
 ## Adding to the menu
 
